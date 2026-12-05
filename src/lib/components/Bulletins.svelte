@@ -151,6 +151,22 @@
       margin: var(--space-1) 0 0;
       font-size: var(--text-sm);
     }
+
+    p.measures {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1) var(--space-3);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      font-variant-numeric: tabular-nums;
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.2rem;
+      }
+    }
   }
 
   h3 {
@@ -175,22 +191,6 @@
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-  }
-
-  .measures {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
-    color: var(--text-muted);
-    font-family: var(--font-mono);
-    font-size: var(--text-xs) !important;
-    font-variant-numeric: tabular-nums;
-
-    a {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.2rem;
-    }
   }
 
   .show {

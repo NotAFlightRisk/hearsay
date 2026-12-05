@@ -66,7 +66,7 @@
   // on a phone the chrome eats the top and bottom, so the globe centres in what's left
   function makeRoom(globe: Globe) {
     const measure = () => {
-      const narrow = innerWidth < 960;
+      const narrow = !wide.current;
       const top = narrow
         ? (document.querySelector('header')?.getBoundingClientRect().bottom ?? 0)
         : 0;

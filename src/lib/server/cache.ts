@@ -1,5 +1,5 @@
 import { waitUntil } from 'cloudflare:workers';
-import { site } from '#lib/meta.js';
+import { site } from '#lib/meta.ts';
 import { report } from './report.ts';
 
 interface Entry<T> {
@@ -9,7 +9,7 @@ interface Entry<T> {
 
 // how long anything is kept at all, well past when it's due a refresh
 const KEEP_SECONDS = 24 * 60 * 60;
-// a long-running Node server only remembers so much, postcodes included
+// a long-running Node server only remembers so much
 const MOST_REMEMBERED = 200;
 const memory = new Map<string, Entry<unknown>>();
 const loading = new Map<string, Promise<unknown>>();

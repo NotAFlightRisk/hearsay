@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import * as env from '$app/env/private';
-import { cached } from '#lib/server/cache.js';
-import { gatherIncidents } from '#lib/server/incidents.js';
+import { cached } from '#lib/server/cache.ts';
+import { gatherIncidents } from '#lib/server/incidents.ts';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;
