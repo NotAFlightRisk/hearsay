@@ -71,8 +71,9 @@
 
 <h3>Privacy</h3>
 <p>
-  No cookies and no accounts. Your browser talks straight to RIS Live and RIPEstat, so RIPE sees
-  your IP address like any website would. Settings stay in your browser.
+  No cookies and no accounts. Your browser talks to our relay, which passes on nothing about you. It
+  only goes straight to RIS Live (and RIPEstat) when you watch a network or the relay's away, and
+  then RIPE sees your IP address like any website would. Settings stay in your browser.
 </p>
 {#if analytics}
   <p>

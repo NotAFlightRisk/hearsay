@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { parsePrefix } from '#lib/bgp/networks.ts';
   import type { Live } from '#lib/live.svelte.ts';
   import type { Settings, Theme } from '#lib/settings.ts';
   import { levels, type Level } from '#lib/stream/protocol.ts';
@@ -32,8 +33,8 @@
     event.preventDefault();
     const text = target.trim().replace(/^as/i, '');
     problem = '';
-    if (/^\d+$/.test(text)) live.watch({ asn: Number(text) });
-    else if (/^[\d.]+\/\d+$|^[\da-f:]+\/\d+$/i.test(text))
+    if (/^\d+$/.test(text) && Number(text) <= 4294967295) live.watch({ asn: Number(text) });
+    else if (/^(\d{1,3}\.){3}\d{1,3}\/\d+$|^[\da-f:]+\/\d+$/i.test(text) && parsePrefix(text))
       live.watch({ prefix: text.toLowerCase() });
     else problem = 'That needs to be an AS number like 13335, or a prefix like 1.1.1.0/24.';
   }
