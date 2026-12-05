@@ -56,7 +56,7 @@ export function describe(anomaly: Anomaly, nameOf: Namer) {
       return {
         title: `${as(asn)} is padding its routes`,
         detail:
-          'It repeats itself ten or more times in the path, so traffic picks another way in. Legal, just a bit much.'
+          'It repeats itself 25 or more times in the path, so traffic picks another way in. Legal, just a bit much.'
       };
   }
 }
