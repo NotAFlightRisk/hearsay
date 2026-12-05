@@ -42,8 +42,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
+          since=$(gh release list --exclude-drafts --limit 1 --json tagName -q '.[0].tagName' \
+            --repo "$GITHUB_REPOSITORY")
           gh release create "$TAG" site.zip \
             --title "$TAG" \
-            --generate-notes \
+            --generate-notes ${since:+--notes-start-tag "$since"} \
             --repo "$GITHUB_REPOSITORY"
           echo "Released $TAG" >> "$GITHUB_STEP_SUMMARY"
