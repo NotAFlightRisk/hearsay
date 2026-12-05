@@ -41,9 +41,7 @@ const MOST_WATCHED_ROUTES = 12;
 const STALE_MS = 60_000;
 
 const post = (message: FromWorker) => postMessage(message);
-// ten-hop prepends turn up every few seconds, so only the truly silly ones make a bulletin
-const freshDetector = () => new Detector({ prependTimes: 25 });
-let detector = freshDetector();
+let detector = new Detector();
 const vantage = new Vantage(vantagePeers as Peer[]);
 const ledger = new Ledger();
 
@@ -60,6 +58,7 @@ let relayRetries = 0;
 let relayPeers = 0;
 let level: Level = 'standard';
 let watch: Watch | null = null;
+let inspected: number | undefined;
 let paused = false;
 let retries = 0;
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -132,6 +131,7 @@ function connectRelay() {
     relayRetries = 0;
     source = 'relay';
     tell({ type: 'level', level });
+    if (inspected) tell({ type: 'inspect', asn: inspected });
     status('live');
     syncDirect();
   };
@@ -149,9 +149,11 @@ function connectRelay() {
 }
 
 function useDirect() {
+  if (source === 'relay') {
+    queued = [];
+    detector = new Detector();
+  }
   source = 'direct';
-  queued = [];
-  detector = freshDetector();
   syncDirect();
   if (socket?.readyState === WebSocket.OPEN) status('live');
 }
@@ -191,7 +193,7 @@ function connectDirect() {
   socket = ws;
   ws.onopen = () => {
     if (source === 'direct') retries = 0;
-    if (Date.now() - lastHeard > STALE_MS) detector = freshDetector();
+    if (Date.now() - lastHeard > STALE_MS) detector = new Detector();
     for (const peer of vantage.reset(peerCount(), Date.now()))
       send('ris_subscribe', peerFilter(peer));
     if (watch) send('ris_subscribe', watchFilter(watch));
@@ -400,7 +402,7 @@ onmessage = async ({ data }: MessageEvent<ToWorker>) => {
       tell({ type: 'level', level });
       if (source === 'relay') break;
       // a new rate would read as a surge against the old baseline
-      detector = freshDetector();
+      detector = new Detector();
       resubscribe(vantage.resize(peerCount(), Date.now()));
       break;
     case 'pause':
@@ -430,6 +432,7 @@ onmessage = async ({ data }: MessageEvent<ToWorker>) => {
       }
       break;
     case 'inspect':
+      inspected = data.asn;
       await ready;
       // the relay's answer, when it comes, replaces this one
       tell({ type: 'inspect', asn: data.asn });

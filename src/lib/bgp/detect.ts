@@ -33,7 +33,8 @@ export const defaults = {
   overSpecificPrefixes: 3,
   bogonPeers: 1,
   oddityWindow: 10 * MINUTE,
-  prependTimes: 10,
+  /** ten-hop prepends turn up every few seconds, so only the silly ones count */
+  prependTimes: 25,
   /** a story that's still growing comes back at most this often */
   throttle: 5_000,
   expireAfter: 15 * MINUTE,

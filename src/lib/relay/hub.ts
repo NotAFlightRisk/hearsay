@@ -15,7 +15,6 @@ const MOST_PER_PEER = 2;
 
 /** With every RIS peer listening, "seen by a few peers" stops meaning much */
 export const thresholds: Partial<Thresholds> = {
-  prependTimes: 25,
   leakHighPeers: 25,
   originPeers: 3,
   originHighPeers: 25,

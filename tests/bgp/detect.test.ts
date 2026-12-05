@@ -241,9 +241,9 @@ describe('prepending', () => {
       update({ announced: blocks(1), prepend: { asn: 13335, times }, rawLength: times + 2 })
     ]);
 
-  it('notes ten or more of the same ASN', () => {
-    expect(prepended(10)[0]).toMatchObject({ kind: 'prepend', asn: 13335, severity: 'low' });
-    expect(prepended(9)).toEqual([]);
+  it('notes 25 or more of the same ASN', () => {
+    expect(prepended(25)[0]).toMatchObject({ kind: 'prepend', asn: 13335, severity: 'low' });
+    expect(prepended(24)).toEqual([]);
   });
 });
 
