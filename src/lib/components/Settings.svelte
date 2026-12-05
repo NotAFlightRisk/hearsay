@@ -20,6 +20,11 @@
       ? `${levels[level].routesPerSecond} routes a second, from ${levels[level].peers} peers`
       : `${levels[level].routesPerSecond} routes a second`;
   const themes: Theme[] = ['auto', 'light', 'dark'];
+  const themeWords: Record<Theme, string> = {
+    auto: 'Match my device',
+    light: 'Day chart',
+    dark: 'Night chart'
+  };
   const layerWords = {
     routes: 'Routes as they spread',
     withdrawals: 'Withdrawals',
@@ -100,9 +105,7 @@
     {#each themes as theme (theme)}
       <label class="pill">
         <input type="radio" name="theme" value={theme} bind:group={settings.theme} />
-        <span>
-          {theme === 'auto' ? 'Match my device' : theme === 'light' ? 'Day chart' : 'Night chart'}
-        </span>
+        <span>{themeWords[theme]}</span>
       </label>
     {/each}
   </div>

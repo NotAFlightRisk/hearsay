@@ -4,7 +4,7 @@ import node from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
-import { homepage } from './package.json';
+import { site } from './src/lib/meta.ts';
 
 const plausible = process.env.PUBLIC_PLAUSIBLE_SCRIPT ?? '';
 const pulse = plausible ? [new URL(plausible).origin as `${string}.${string}`] : [];
@@ -15,7 +15,7 @@ const workersStandIn = fileURLToPath(new URL('src/lib/server/workers.ts', import
 const uploadMaps = Boolean(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_URL);
 const relay = process.env.RELAY;
 // 'self' should cover the relay's wss://, but older Safari doesn't read it that way
-const feed = `wss://${new URL(homepage).host}` as `${string}.${string}`;
+const feed = `wss://${new URL(site).host}` as `${string}.${string}`;
 
 export default defineConfig({
   define: {

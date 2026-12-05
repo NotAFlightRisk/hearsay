@@ -66,7 +66,7 @@ export class Relay extends DurableObject<Env> {
     } catch {
       return;
     }
-    if (data.type === 'level' && data.level in levels) {
+    if (data.type === 'level' && Object.hasOwn(levels, data.level)) {
       viewer.serializeAttachment({ level: data.level } satisfies Viewer);
     } else if (data.type === 'inspect' && this.#hub) {
       const reply: FromRelay = { type: 'network', network: this.#hub.network(data.asn) };

@@ -1,4 +1,4 @@
-import type { Incident } from '#lib/bgp/types.js';
+import type { Incident } from '#lib/bgp/types.ts';
 import { report } from './report.ts';
 
 const RADAR = 'https://api.cloudflare.com/client/v4/radar';
