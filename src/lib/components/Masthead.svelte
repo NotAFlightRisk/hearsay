@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Live } from '#lib/live.svelte.ts';
+  import { plural } from '#lib/words.ts';
   import Icon from './Icon.svelte';
 
   let { live, open, ontoggle }: { live?: Live; open: boolean; ontoggle: () => void } = $props();
@@ -9,17 +10,20 @@
     {
       loading: 'Getting ready',
       connecting: 'Connecting',
-      live: `Live from ${live?.peers.heard || live?.peers.listening} peers`,
+      live: 'Live',
       paused: 'Paused while hidden',
       offline: 'Reconnecting'
     }[status]
   );
+  const peers = $derived(live?.peers.heard || live?.peers.listening);
+  const from = $derived(status === 'live' && peers ? ` from ${plural(peers, 'peer')}` : '');
 </script>
 
 <header>
   <h1>hearsay</h1>
-  <p class="status" data-status={status} role="status">
-    <span class="light" aria-hidden="true"></span>{words}
+  <p class="status" data-status={status}>
+    <span class="light" aria-hidden="true"></span>
+    <span><span role="status">{words}</span>{from}</span>
   </p>
   <button
     id="menu-button"

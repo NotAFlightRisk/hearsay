@@ -63,7 +63,7 @@
   <h2 id="confirmed">Confirmed elsewhere</h2>
   <p class="note">
     From people who watch the whole internet{live.radar ? ': Cloudflare Radar and IODA' : ': IODA'}.
-    The last couple of days.
+    The last week or so.
   </p>
   {#if live.incidents.length}
     <ol>
