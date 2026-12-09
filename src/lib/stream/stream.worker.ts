@@ -96,7 +96,7 @@ const noteAll = (found: Anomaly[]) => found.forEach((raw) => note(blame.apply(ra
 function connect() {
   clearTimeout(retryTimer);
   if (paused || !table) return;
-  if (Date.now() >= relayRetryAt) connectRelay();
+  if (relayAt && Date.now() >= relayRetryAt) connectRelay();
   else useDirect();
 }
 
@@ -387,7 +387,9 @@ onmessage = async ({ data }: MessageEvent<ToWorker>) => {
   switch (data.type) {
     case 'start': {
       level = data.level;
-      relayAt = `${data.base.replace(/^http/, 'ws')}/feed`;
+      relayAt = data.token
+        ? `${data.base.replace(/^http/, 'ws')}/feed?token=${encodeURIComponent(data.token)}`
+        : '';
       countryIndex = new Map(data.world.countries.map((code, index) => [code, index]));
       place = createPlacer(data.world);
       post({ type: 'status', status: 'loading', source });

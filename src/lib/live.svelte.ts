@@ -62,7 +62,7 @@ export class Live {
   #hiddenTimer?: ReturnType<typeof setTimeout>;
   #flyWhenFound = false;
 
-  constructor(world: World, level: Level, onError: (error: unknown) => void) {
+  constructor(world: World, level: Level, onError: (error: unknown) => void, token?: string) {
     this.#world = world;
     const size = world.countries.length;
     this.#countrySecond = new Float32Array(size);
@@ -74,7 +74,7 @@ export class Live {
     });
     this.#worker.onmessage = ({ data }: MessageEvent<FromWorker>) => this.#hear(data);
     this.#worker.onerror = (event) => onError(event.error ?? new Error(event.message));
-    this.#worker.postMessage({ type: 'start', base: location.origin, world, level });
+    this.#worker.postMessage({ type: 'start', base: location.origin, world, level, token });
     this.#timers.push(setInterval(() => this.#everySecond(), 1000));
     this.#timers.push(setInterval(() => this.#refreshForecast(), 5000));
     this.#timers.push(setInterval(() => void this.loadIncidents(), INCIDENTS_EVERY_MS));

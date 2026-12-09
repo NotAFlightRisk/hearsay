@@ -14,6 +14,7 @@
   import { site } from '#lib/meta.ts';
   import { loadSettings, saveSettings, type Settings } from '#lib/settings.ts';
   import type { Level } from '#lib/stream/protocol.ts';
+  import { feedToken } from '#lib/turnstile.ts';
 
   const title = "hearsay - the internet's routing, live on a globe";
   const description =
@@ -31,11 +32,15 @@
   onMount(() => {
     settings = loadSettings();
     level = settings.level;
-    fetch('/data/world.json')
+    const loaded = fetch('/data/world.json')
       .then((response) => response.json())
       .then((loaded: World) => {
         world = loaded;
-        live = new Live(loaded, level!, (error) => reportError(error));
+        return loaded;
+      });
+    Promise.all([loaded, feedToken()])
+      .then(([loaded, token]) => {
+        live = new Live(loaded, level!, (error) => reportError(error), token);
         const asn = Number(page.url.searchParams.get('as'));
         if (asn > 0) live.select(asn);
       })

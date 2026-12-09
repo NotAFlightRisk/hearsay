@@ -18,9 +18,11 @@ const GRACE_MS = 30_000;
 const SAVE_EVERY_MS = 60_000;
 const STALE_MS = 60_000;
 const MAX_RETRY_MS = 30_000;
+const VIEWER_MS = 30 * 60_000;
 
 interface Viewer {
   level: Level;
+  expiresAt?: number;
 }
 
 const month = () => new Date().toISOString().slice(0, 7);
@@ -48,7 +50,10 @@ export class Relay extends DurableObject<Env> {
     }
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ level: 'standard' } satisfies Viewer);
+    server.serializeAttachment({
+      level: 'standard',
+      expiresAt: Date.now() + VIEWER_MS
+    } satisfies Viewer);
     clearTimeout(this.#idle);
     const site = request.headers.get('Origin') ?? request.url;
     this.#starting ??= this.#start(new URL('/data/asn.txt', site)).catch(() => {
@@ -67,7 +72,8 @@ export class Relay extends DurableObject<Env> {
       return;
     }
     if (data.type === 'level' && Object.hasOwn(levels, data.level)) {
-      viewer.serializeAttachment({ level: data.level } satisfies Viewer);
+      const { expiresAt } = viewer.deserializeAttachment() as Viewer;
+      viewer.serializeAttachment({ level: data.level, expiresAt } satisfies Viewer);
     } else if (data.type === 'inspect' && this.#hub) {
       const reply: FromRelay = { type: 'network', network: this.#hub.network(data.asn) };
       viewer.send(JSON.stringify(reply));
@@ -168,6 +174,11 @@ export class Relay extends DurableObject<Env> {
   #tick() {
     const now = Date.now();
     this.#hub?.tick(now);
+    for (const viewer of this.#viewers()) {
+      const { expiresAt } = viewer.deserializeAttachment() as Viewer;
+      if (!expiresAt || expiresAt <= now) viewer.close(4001, 'Session expired');
+    }
+    if (!this.#viewers().length) return this.#stop();
     if (month() !== this.#month) this.#rollOver();
     else if (now - this.#savedAt > SAVE_EVERY_MS) void this.#saveUsage();
     if (this.#used < MONTHLY_MESSAGES) return;

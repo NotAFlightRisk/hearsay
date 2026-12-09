@@ -13,7 +13,7 @@ export type Watch = { asn: number } | { prefix: string };
 export type Place = [lat: number, lon: number];
 
 export type ToWorker =
-  | { type: 'start'; base: string; world: World; level: Level }
+  | { type: 'start'; base: string; world: World; level: Level; token?: string }
   | { type: 'level'; level: Level }
   | { type: 'pause' }
   | { type: 'resume' }
