@@ -21,7 +21,7 @@ class FakeSocket {
 const world = { countries: [], regions: [], dots: [], cities: {}, centres: {} };
 type Handler = (event: { data: object }) => Promise<void>;
 const tellWorker = (data: object) => (globalThis.onmessage as Handler)({ data });
-const relay = () => FakeSocket.all.find((socket) => socket.url.endsWith('/feed'))!;
+const relay = () => FakeSocket.all.find((socket) => new URL(socket.url).pathname === '/feed')!;
 
 afterEach(() => {
   vi.useRealTimers();
@@ -35,8 +35,15 @@ it('asks the relay about a network picked before it opened, once it does', async
   vi.stubGlobal('onmessage', null);
   vi.stubGlobal('fetch', async () => new Response('US\n1,0,100000'));
   await import('../../src/lib/stream/stream.worker.ts');
-  tellWorker({ type: 'start', base: 'http://hearsay.test', world, level: 'standard' });
+  tellWorker({
+    type: 'start',
+    base: 'http://hearsay.test',
+    world,
+    level: 'standard',
+    token: 'test-token'
+  });
   await vi.waitFor(() => expect(relay()).toBeDefined());
+  expect(new URL(relay().url).searchParams.get('token')).toBe('test-token');
 
   await tellWorker({ type: 'inspect', asn: 13335 });
   expect(relay().sent).toEqual([]);

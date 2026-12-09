@@ -14,6 +14,8 @@ const cloudflareBuild = process.env.ADAPTER === 'cloudflare';
 const workersStandIn = fileURLToPath(new URL('src/lib/server/workers.ts', import.meta.url));
 const uploadMaps = Boolean(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_URL);
 const relay = process.env.RELAY;
+const turnstile = 'https://challenges.cloudflare.com' as `${string}.${string}`;
+const turnstileSitekey = process.env.PUBLIC_TURNSTILE_SITEKEY ?? '';
 // 'self' should cover the relay's wss://, but older Safari doesn't read it that way
 const feed = `wss://${new URL(site).host}` as `${string}.${string}`;
 
@@ -21,6 +23,7 @@ export default defineConfig({
   define: {
     'import.meta.env.PUBLIC_PLAUSIBLE_SCRIPT': JSON.stringify(plausible),
     'import.meta.env.PUBLIC_SENTRY_DSN': JSON.stringify(sentry),
+    'import.meta.env.PUBLIC_TURNSTILE_SITEKEY': JSON.stringify(turnstileSitekey),
     'import.meta.env.SENTRY_RELEASE': JSON.stringify(process.env.GITHUB_SHA ?? '')
   },
   resolve: {
@@ -44,13 +47,15 @@ export default defineConfig({
         mode: 'auto',
         directives: {
           'default-src': ['self'],
-          'script-src': ['self', ...pulse],
+          'script-src': ['self', turnstile, ...pulse],
           'worker-src': ['self'],
+          'frame-src': [turnstile],
           'connect-src': [
             'self',
             feed,
             'wss://ris-live.ripe.net',
             'https://stat.ripe.net',
+            turnstile,
             ...pulse,
             ...oops
           ],

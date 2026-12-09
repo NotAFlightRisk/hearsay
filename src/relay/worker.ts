@@ -1,9 +1,11 @@
 import type { Relay } from './relay.ts';
+import { verified } from './turnstile.ts';
 
 export { Relay } from './relay.ts';
 
 export interface Env {
   RELAY: DurableObjectNamespace<Relay>;
+  TURNSTILE_SECRET: string;
 }
 
 const local = (origin: string | null) =>
@@ -13,7 +15,7 @@ const welcome = (origin: string | null, site: string) =>
   origin === site || (local(site) && local(origin));
 
 export default {
-  fetch(request, env) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname !== '/feed') return fetch(request);
     if (request.headers.get('Upgrade') !== 'websocket') {
@@ -22,8 +24,13 @@ export default {
     if (!welcome(request.headers.get('Origin'), url.origin)) {
       return new Response('Not from here', { status: 403 });
     }
+    const token = url.searchParams.get('token');
+    if (!token || !(await verified(request, token, env.TURNSTILE_SECRET))) {
+      return new Response('Feed verification failed', { status: 403 });
+    }
+    url.searchParams.delete('token');
     // RIS Live is in Amsterdam, so the relay lives nearby
     const relay = env.RELAY.get(env.RELAY.idFromName('world'), { locationHint: 'weur' });
-    return relay.fetch(request);
+    return relay.fetch(new Request(url, request));
   }
 } satisfies ExportedHandler<Env>;
