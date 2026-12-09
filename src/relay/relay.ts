@@ -12,8 +12,8 @@ import {
 import type { Env } from './worker.ts';
 
 const RIS = 'https://ris-live.ripe.net/v1/ws/?client=hearsay-relay';
-// Cloudflare bills 20 incoming messages as one request, so this is about $19 a month
-const MONTHLY_MESSAGES = 2_500_000_000;
+// Cloudflare bills 20 incoming messages as one request, so this is about $3 a month
+const MONTHLY_MESSAGES = 400_000_000;
 const GRACE_MS = 30_000;
 const SAVE_EVERY_MS = 60_000;
 const STALE_MS = 60_000;
