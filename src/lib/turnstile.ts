@@ -6,6 +6,7 @@ interface Turnstile {
       action: string;
       size: 'invisible';
       execution: 'execute';
+      retry: 'never';
       callback: (token: string) => void;
       'error-callback': () => void;
       'timeout-callback': () => void;
@@ -66,9 +67,10 @@ export async function feedToken() {
       action: 'feed',
       size: 'invisible',
       execution: 'execute',
+      retry: 'never',
       callback: done,
-      'error-callback': done,
-      'timeout-callback': done
+      'error-callback': () => done(),
+      'timeout-callback': () => done()
     });
     turnstile.execute(widget);
   });

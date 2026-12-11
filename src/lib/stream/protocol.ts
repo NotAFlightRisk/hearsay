@@ -90,6 +90,6 @@ export type FromWorker =
       places: [number, ...Place][];
       peers: { listening: number; heard: number };
     }
-  | { type: 'status'; status: Status; source: Source; detail?: string }
+  | { type: 'status'; status: Status; source: Source; detail?: string; outOfBudget: boolean }
   | { type: 'name'; asn: number; name?: string }
   | { type: 'network'; network: Network };

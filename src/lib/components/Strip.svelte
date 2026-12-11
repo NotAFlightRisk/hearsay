@@ -5,6 +5,7 @@
   import StepRow from './StepRow.svelte';
 
   let { live, onbulletins }: { live: Live; onbulletins: () => void } = $props();
+  const selfHosting = 'https://github.com/NotAFlightRisk/hearsay#deployment';
 
   const latest = $derived.by(() => {
     const anomaly = live.anomalies.find((each) => each.severity !== 'low');
@@ -15,6 +16,13 @@
 </script>
 
 <section class="strip" aria-label="Right now">
+  {#if live.outOfBudget}
+    <p class="resting">
+      Sorry, the full feed's off for now, as it's used up its allowance. You're only hearing a few
+      routers directly, so check back later, or
+      <a href={selfHosting} rel="external">host your own</a>.
+    </p>
+  {/if}
   <button class="bulletin" type="button" onclick={onbulletins}>
     {#if latest}
       <Front severity={latest.severity} />
@@ -55,6 +63,13 @@
       right: auto;
       width: 26rem;
     }
+  }
+
+  .resting {
+    margin: 0;
+    padding: 0 var(--space-2);
+    color: var(--text-muted);
+    font-size: var(--text-xs);
   }
 
   .bulletin {
