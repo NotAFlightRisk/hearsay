@@ -73,10 +73,18 @@ jobs:
       - name: Push the relay to Cloudflare
         if: steps.ready.outputs.go == 'true'
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        env:
+          RELAY_COLLECTORS: ${{ vars.RELAY_COLLECTORS }}
+          RELAY_BUDGET: ${{ vars.RELAY_BUDGET }}
+          RELAY_RESET_DAY: ${{ vars.RELAY_RESET_DAY }}
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy -c src/relay/wrangler.jsonc
+          vars: |
+            ${{ vars.RELAY_COLLECTORS && 'RELAY_COLLECTORS' || '' }}
+            ${{ vars.RELAY_BUDGET && 'RELAY_BUDGET' || '' }}
+            ${{ vars.RELAY_RESET_DAY && 'RELAY_RESET_DAY' || '' }}
 
       - name: Check the new build is live and serving incidents
         if: steps.ready.outputs.go == 'true'

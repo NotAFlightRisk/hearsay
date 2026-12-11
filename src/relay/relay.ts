@@ -9,11 +9,10 @@ import {
   type Level,
   type ToRelay
 } from '#lib/stream/protocol.ts';
+import { limits } from './limits.ts';
 import type { Env } from './worker.ts';
 
 const RIS = 'https://ris-live.ripe.net/v1/ws/?client=hearsay-relay';
-// Cloudflare bills 20 incoming messages as one request, so this is about $3 a month
-const MONTHLY_MESSAGES = 400_000_000;
 const GRACE_MS = 30_000;
 const SAVE_EVERY_MS = 60_000;
 const STALE_MS = 60_000;
@@ -25,9 +24,7 @@ interface Viewer {
   expiresAt?: number;
 }
 
-const month = () => new Date().toISOString().slice(0, 7);
-
-/** Listens to every RIS peer while anyone's watching, and sends each of them the digest */
+/** Listens to RIS Live while anyone's watching, and sends each of them the digest */
 export class Relay extends DurableObject<Env> {
   #hub?: Hub;
   #starting?: Promise<void>;
@@ -39,13 +36,17 @@ export class Relay extends DurableObject<Env> {
   // bumps on every stop, so anything still in flight from an earlier run knows to give up
   #run = 0;
   #lastHeard = 0;
-  #month = '';
+  #period = '';
   #used = 0;
   #savedAt = 0;
 
+  get #limits() {
+    return limits(this.env);
+  }
+
   async fetch(request: Request) {
     await this.#loadUsage();
-    if (this.#used >= MONTHLY_MESSAGES) {
+    if (this.#used >= this.#limits.budget) {
       return new Response('The relay has used up its budget for this month', { status: 503 });
     }
     const [client, server] = Object.values(new WebSocketPair());
@@ -136,7 +137,9 @@ export class Relay extends DurableObject<Env> {
     this.#ris = ris;
     this.#retries = 0;
     if (Date.now() - this.#lastHeard > STALE_MS) this.#hub?.reset();
-    ris.send(JSON.stringify({ type: 'ris_subscribe', data: { type: 'UPDATE' } }));
+    for (const data of this.#limits.subscriptions) {
+      ris.send(JSON.stringify({ type: 'ris_subscribe', data }));
+    }
     ris.addEventListener('message', ({ data }) => {
       this.#used++;
       this.#lastHeard = Date.now();
@@ -179,27 +182,28 @@ export class Relay extends DurableObject<Env> {
       if (!expiresAt || expiresAt <= now) viewer.close(4001, 'Session expired');
     }
     if (!this.#viewers().length) return this.#stop();
-    if (month() !== this.#month) this.#rollOver();
+    if (this.#limits.period() !== this.#period) this.#rollOver();
     else if (now - this.#savedAt > SAVE_EVERY_MS) void this.#saveUsage();
-    if (this.#used < MONTHLY_MESSAGES) return;
+    if (this.#used < this.#limits.budget) return;
     for (const viewer of this.#viewers()) viewer.close(OUT_OF_BUDGET, 'Out of budget');
     this.#stop();
   }
 
   async #loadUsage() {
-    if (this.#month === month()) return;
-    this.#month = month();
-    this.#used = (await this.ctx.storage.get<number>(`used:${this.#month}`)) ?? 0;
+    const period = this.#limits.period();
+    if (this.#period === period) return;
+    this.#period = period;
+    this.#used = (await this.ctx.storage.get<number>(`used:${period}`)) ?? 0;
   }
 
   async #saveUsage() {
     this.#savedAt = Date.now();
-    await this.ctx.storage.put(`used:${this.#month}`, this.#used);
+    await this.ctx.storage.put(`used:${this.#period}`, this.#used);
   }
 
   #rollOver() {
-    void this.ctx.storage.put(`used:${this.#month}`, this.#used);
-    this.#month = month();
+    void this.ctx.storage.put(`used:${this.#period}`, this.#used);
+    this.#period = this.#limits.period();
     this.#used = 0;
   }
 }

@@ -23,17 +23,16 @@
 </p>
 {#if live.source === 'relay'}
   <p>
-    Our relay listens to every router that feeds RIPE's
-    <a href="https://ris-live.ripe.net/" rel="external">RIS Live</a>, {live.peers.heard
-      ? number(live.peers.heard)
-      : 'hundreds'} of them right now, and passes your browser a fair sample of the routes to draw. Everything
-    it hears counts towards the land dots and the bulletins.
+    Our relay listens to {live.peers.heard ? number(live.peers.heard) : 'plenty'} of the routers that
+    feed RIPE's <a href="https://ris-live.ripe.net/" rel="external">RIS Live</a> right now, and passes
+    your browser a fair sample of the routes to draw. Everything it hears counts towards the land dots
+    and the bulletins.
   </p>
 {:else}
   <p>
     This globe is listening to {live.peers.listening || 'a few'} of the routers that feed RIPE's
     <a href="https://ris-live.ripe.net/" rel="external">RIS Live</a> and draws what they pass on as it
-    happens. Usually our relay listens to all of them, but it isn't around right now.
+    happens. Usually our relay listens to far more, but it isn't around right now.
   </p>
 {/if}
 

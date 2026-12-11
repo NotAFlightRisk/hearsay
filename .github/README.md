@@ -54,7 +54,7 @@ npx wrangler deploy
 npx wrangler deploy -c src/relay/wrangler.jsonc
 ```
 
-The second deploy is the relay, a Durable Object that needs the Workers Paid plan. Change its route in `src/relay/wrangler.jsonc` to match your domain. It only listens while someone has the page open and stops for the month after about $20 of Cloudflare usage. Without it, the app just listens to a few RIS peers directly.
+The second deploy is the relay, a Durable Object that needs the Workers Paid plan. Change its route in `src/relay/wrangler.jsonc` to match your domain. It only listens while someone has the page open, and the [settings](#configuration) below can cap what that costs. Without it, the app just listens to a few RIS peers directly.
 
 ### Option 2: Docker
 
@@ -78,7 +78,15 @@ Follow the [Development](#development) steps, then `npm run build` and `node bui
 
 ## Configuration
 
-There's only one setting, and it's optional. `RADAR_TOKEN` is a Cloudflare API token with Radar read access, which adds Radar's confirmed outages, leaks and hijacks to the bulletins. Without it you still get IODA's outages and everything spotted live. Like with Docker, set with `-e RADAR_TOKEN=your-token notaflightrisk/hearsay`, or for Workers use `npx wrangler secret put RADAR_TOKEN`.
+The app has one setting, and it's optional. `RADAR_TOKEN` is a Cloudflare API token with Radar read access, which adds Radar's confirmed outages, leaks and hijacks to the bulletins. Without it you still get IODA's outages and everything spotted live. Like with Docker, set with `-e RADAR_TOKEN=your-token notaflightrisk/hearsay`, or for Workers use `npx wrangler secret put RADAR_TOKEN`.
+
+The relay has three more, all optional, for keeping its Cloudflare bill down. Left alone, it listens to every RIS collector for as long as anyone's watching, which is around 18 million messages an hour. Cloudflare bills 20 of those as one Durable Objects request, so once the million a month that Workers Paid includes has gone, that's about $0.13 an hour.
+
+- `RELAY_COLLECTORS` - which collectors to listen to, like `rrc00` or `rrc00,rrc06`
+- `RELAY_BUDGET` - how many messages it takes before stopping until the budget resets
+- `RELAY_RESET_DAY` - the day of the month the budget resets on, from 1 to 28 (the 1st if unset)
+
+Pass them to the relay's deploy, like `npx wrangler deploy -c src/relay/wrangler.jsonc --var RELAY_COLLECTORS:rrc00`, or set them as repository variables for the deploy workflow. [hearsay.peng.ly](https://hearsay.peng.ly) uses `rrc00`, 16 million and the 6th, which keeps it inside what Workers Paid includes.
 
 ---
 
