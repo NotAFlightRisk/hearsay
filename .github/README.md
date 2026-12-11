@@ -54,7 +54,7 @@ npx wrangler deploy
 npx wrangler deploy -c src/relay/wrangler.jsonc
 ```
 
-The second deploy is the relay, a Durable Object that needs the Workers Paid plan. Change its route in `src/relay/wrangler.jsonc` to match your domain. It only listens while someone has the page open and stops for the month after about $20 of Cloudflare usage. Without it, the app just listens to a few RIS peers directly.
+The second deploy is the relay, a Durable Object that needs the Workers Paid plan. Change its route in `src/relay/wrangler.jsonc` to match your domain. It only listens while someone has the page open. Without it, the app just listens to a few RIS peers directly.
 
 ### Option 2: Docker
 
@@ -78,7 +78,9 @@ Follow the [Development](#development) steps, then `npm run build` and `node bui
 
 ## Configuration
 
-There's only one setting, and it's optional. `RADAR_TOKEN` is a Cloudflare API token with Radar read access, which adds Radar's confirmed outages, leaks and hijacks to the bulletins. Without it you still get IODA's outages and everything spotted live. Like with Docker, set with `-e RADAR_TOKEN=your-token notaflightrisk/hearsay`, or for Workers use `npx wrangler secret put RADAR_TOKEN`.
+The app has one setting, and it's optional. `RADAR_TOKEN` is a Cloudflare API token with Radar read access, which adds Radar's confirmed outages, leaks and hijacks to the bulletins. Without it you still get IODA's outages and everything spotted live. Like with Docker, set with `-e RADAR_TOKEN=your-token notaflightrisk/hearsay`, or for Workers use `npx wrangler secret put RADAR_TOKEN`.
+
+The relay has no limits by default, but takes `RELAY_COLLECTORS` (like `rrc00`), `RELAY_BUDGET` (messages a month) and `RELAY_RESET_DAY` (the day that month starts), set with `--var` when you deploy it.
 
 ---
 

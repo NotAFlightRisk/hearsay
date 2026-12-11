@@ -1,9 +1,10 @@
+import type { Settings } from './limits.ts';
 import type { Relay } from './relay.ts';
 import { verified } from './turnstile.ts';
 
 export { Relay } from './relay.ts';
 
-export interface Env {
+export interface Env extends Settings {
   RELAY: DurableObjectNamespace<Relay>;
   TURNSTILE_SECRET: string;
 }
