@@ -6,18 +6,18 @@ export interface Settings {
   RELAY_RESET_DAY?: string;
 }
 
-/** How much of RIS Live the relay takes. With nothing set, it's every collector and no budget */
+/** What the relay listens to. Unset, it's every collector with no budget */
 export function limits({ RELAY_COLLECTORS = '', RELAY_BUDGET, RELAY_RESET_DAY }: Settings) {
   const hosts = RELAY_COLLECTORS.split(',')
     .map((host) => host.trim())
     .filter(Boolean);
-  const resetDay = Number(RELAY_RESET_DAY) || 1;
+  const shift = ((Number(RELAY_RESET_DAY) || 1) - 1) * DAY_MS;
   return {
     subscriptions: hosts.length
       ? hosts.map((host) => ({ type: 'UPDATE', host }))
       : [{ type: 'UPDATE' }],
     budget: Number(RELAY_BUDGET) || Infinity,
-    // named for the month it starts in, so with a reset on the 6th, 5 Jan is still December's
-    period: (now = Date.now()) => new Date(now - (resetDay - 1) * DAY_MS).toISOString().slice(0, 7)
+    // named for the month it starts in, so 5 Jan is December's on a 6th reset
+    period: (now = Date.now()) => new Date(now - shift).toISOString().slice(0, 7)
   };
 }

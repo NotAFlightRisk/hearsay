@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { limits } from '../../src/relay/limits.ts';
 
 describe('relay limits', () => {
-  it('takes every collector with no budget when nothing is set', () => {
-    const { subscriptions, budget, period } = limits({});
-    expect(subscriptions).toEqual([{ type: 'UPDATE' }]);
-    expect(budget).toBe(Infinity);
-    expect(period(Date.parse('2027-01-01T00:00:00Z'))).toBe('2027-01');
-  });
+  it.each([{}, { RELAY_COLLECTORS: '', RELAY_BUDGET: '', RELAY_RESET_DAY: '' }])(
+    'takes every collector with no budget when nothing is set',
+    (settings) => {
+      const { subscriptions, budget, period } = limits(settings);
+      expect(subscriptions).toEqual([{ type: 'UPDATE' }]);
+      expect(budget).toBe(Infinity);
+      expect(period(Date.parse('2027-01-01T00:00:00Z'))).toBe('2027-01');
+    }
+  );
 
   it('subscribes to just the collectors it is given', () => {
     expect(limits({ RELAY_COLLECTORS: 'rrc00, rrc06' }).subscriptions).toEqual([
