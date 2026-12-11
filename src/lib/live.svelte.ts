@@ -34,6 +34,7 @@ export class Live {
   status = $state<Status>('loading');
   source = $state<Source>('relay');
   detail = $state<string>();
+  outOfBudget = $state(false);
   perSecond = $state({ updates: 0, announced: 0, withdrawn: 0, changed: 0, kilobytes: 0 });
   steps = $state<number[]>(new Array(STEPS).fill(0));
   peers = $state({ listening: 0, heard: 0 });
@@ -172,6 +173,7 @@ export class Live {
         this.status = message.status;
         this.source = message.source;
         this.detail = message.detail;
+        this.outOfBudget = message.outOfBudget;
         break;
       case 'name':
         this.names.set(message.asn, message.name ?? '');

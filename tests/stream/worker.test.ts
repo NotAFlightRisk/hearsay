@@ -1,10 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { OUT_OF_BUDGET } from '../../src/lib/stream/protocol.ts';
 
 class FakeSocket {
   static all: FakeSocket[] = [];
   readyState = 0;
   sent: unknown[] = [];
   onopen?: () => void;
+  onclose?: (event: { code: number }) => void;
   constructor(readonly url: string) {
     FakeSocket.all.push(this);
   }
@@ -28,12 +30,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('asks the relay about a network picked before it opened, once it does', async () => {
+async function start() {
   vi.useFakeTimers();
   vi.stubGlobal('WebSocket', Object.assign(FakeSocket, { OPEN: 1 }));
   vi.stubGlobal('postMessage', vi.fn());
   vi.stubGlobal('onmessage', null);
   vi.stubGlobal('fetch', async () => new Response('US\n1,0,100000'));
+  vi.resetModules();
+  FakeSocket.all = [];
   await import('../../src/lib/stream/stream.worker.ts');
   tellWorker({
     type: 'start',
@@ -43,6 +47,10 @@ it('asks the relay about a network picked before it opened, once it does', async
     token: 'test-token'
   });
   await vi.waitFor(() => expect(relay()).toBeDefined());
+}
+
+it('asks the relay about a network picked before it opened, once it does', async () => {
+  await start();
   expect(new URL(relay().url).searchParams.get('token')).toBe('test-token');
 
   await tellWorker({ type: 'inspect', asn: 13335 });
@@ -52,4 +60,13 @@ it('asks the relay about a network picked before it opened, once it does', async
     { type: 'level', level: 'standard' },
     { type: 'inspect', asn: 13335 }
   ]);
+});
+
+it('says so when the relay is out of budget, and goes to RIS direct', async () => {
+  await start();
+  relay().open();
+  relay().onclose?.({ code: OUT_OF_BUDGET });
+  expect(postMessage).toHaveBeenLastCalledWith(
+    expect.objectContaining({ type: 'status', source: 'direct', outOfBudget: true })
+  );
 });

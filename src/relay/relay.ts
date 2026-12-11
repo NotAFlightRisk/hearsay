@@ -46,10 +46,13 @@ export class Relay extends DurableObject<Env> {
 
   async fetch(request: Request) {
     await this.#loadUsage();
-    if (this.#used >= this.#limits.budget) {
-      return new Response('The relay has used up its budget for this month', { status: 503 });
-    }
     const [client, server] = Object.values(new WebSocketPair());
+    // a browser can't see why an upgrade was refused, but it can read a close code
+    if (this.#used >= this.#limits.budget) {
+      server.accept();
+      server.close(OUT_OF_BUDGET, 'Out of budget');
+      return new Response(null, { status: 101, webSocket: client });
+    }
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({
       level: 'standard',

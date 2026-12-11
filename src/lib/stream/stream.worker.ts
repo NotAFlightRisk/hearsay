@@ -56,6 +56,7 @@ let source: Source = 'relay';
 let relayRetryAt = 0;
 let relayRetries = 0;
 let relayPeers = 0;
+let outOfBudget = false;
 let level: Level = 'standard';
 let watch: Watch | null = null;
 let inspected: number | undefined;
@@ -80,7 +81,7 @@ let queued: (() => void)[] = [];
 
 const locate = (asn: number) => place(asn, table?.country(asn));
 const status = (status: Status, detail?: string) =>
-  post({ type: 'status', status, source, detail });
+  post({ type: 'status', status, source, detail, outOfBudget });
 const peerCount = () => (source === 'direct' ? levels[level].peers : 0);
 
 function note(anomaly: Anomaly) {
@@ -128,6 +129,7 @@ function connectRelay() {
   ws.onopen = () => {
     if (relay !== ws) return;
     opened = true;
+    outOfBudget = false;
     relayRetries = 0;
     source = 'relay';
     tell({ type: 'level', level });
@@ -140,8 +142,9 @@ function connectRelay() {
     if (relay !== ws) return;
     relay = undefined;
     if (paused) return;
+    outOfBudget ||= event.code === OUT_OF_BUDGET;
     // one that dropped gets another go soon, one that never answered or is out of budget waits
-    const dropped = opened && event.code !== OUT_OF_BUDGET;
+    const dropped = opened && !outOfBudget;
     const wait = dropped ? Math.min(1000 * 2 ** relayRetries++, MAX_RETRY_MS) : RELAY_RETRY_MS;
     relayRetryAt = Date.now() + wait;
     useDirect();
@@ -378,7 +381,7 @@ setInterval(flush, FRAME_MS);
 setInterval(() => {
   if (source === 'relay') return;
   const now = Date.now();
-  if (!paused && now >= relayRetryAt) connectRelay();
+  if (!paused && relayAt && now >= relayRetryAt) connectRelay();
   noteAll(detector.tick(now));
   resubscribe(vantage.sweep(now));
 }, 1000);
@@ -392,7 +395,7 @@ onmessage = async ({ data }: MessageEvent<ToWorker>) => {
         : '';
       countryIndex = new Map(data.world.countries.map((code, index) => [code, index]));
       place = createPlacer(data.world);
-      post({ type: 'status', status: 'loading', source });
+      status('loading');
       table = await loadTable(data.base);
       names = createNames(`${data.base}/data`, table);
       loaded();
