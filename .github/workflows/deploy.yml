@@ -105,7 +105,7 @@ jobs:
             echo "❌ [$site]($site) is up but /api/incidents isn't answering" >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          relay=$(curl -sS -o /dev/null -w '%{http_code}' "$site/feed" || true)
+          relay=$(curl -sS -o /dev/null -w '%{http_code}' "$site/feed?token=check" || true)
           if [ "$relay" != 426 ]; then
             echo "❌ [$site/feed]($site/feed) answered $relay, so the relay isn't on its route" >> "$GITHUB_STEP_SUMMARY"
             exit 1

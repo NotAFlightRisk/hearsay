@@ -58,6 +58,9 @@ export type Status = 'loading' | 'connecting' | 'live' | 'paused' | 'offline';
 /** Where the stream's coming from: the relay hearing every RIS peer, or a few peers direct */
 export type Source = 'relay' | 'direct';
 
+/** Why the stream's gone direct: the relay's spent its budget, or never answered at all */
+export type RelayDown = 'budget' | 'unreachable';
+
 /** The close code the relay uses once it's spent this month's budget */
 export const OUT_OF_BUDGET = 4000;
 
@@ -90,6 +93,6 @@ export type FromWorker =
       places: [number, ...Place][];
       peers: { listening: number; heard: number };
     }
-  | { type: 'status'; status: Status; source: Source; detail?: string; outOfBudget: boolean }
+  | { type: 'status'; status: Status; source: Source; detail?: string; relayDown?: RelayDown }
   | { type: 'name'; asn: number; name?: string }
   | { type: 'network'; network: Network };

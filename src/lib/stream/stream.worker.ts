@@ -15,6 +15,7 @@ import {
   type FromWorker,
   type Level,
   type Place,
+  type RelayDown,
   type Ripple,
   type Route,
   type Source,
@@ -56,7 +57,7 @@ let source: Source = 'relay';
 let relayRetryAt = 0;
 let relayRetries = 0;
 let relayPeers = 0;
-let outOfBudget = false;
+let relayDown: RelayDown | undefined;
 let level: Level = 'standard';
 let watch: Watch | null = null;
 let inspected: number | undefined;
@@ -81,7 +82,7 @@ let queued: (() => void)[] = [];
 
 const locate = (asn: number) => place(asn, table?.country(asn));
 const status = (status: Status, detail?: string) =>
-  post({ type: 'status', status, source, detail, outOfBudget });
+  post({ type: 'status', status, source, detail, relayDown });
 const peerCount = () => (source === 'direct' ? levels[level].peers : 0);
 
 function note(anomaly: Anomaly) {
@@ -129,7 +130,7 @@ function connectRelay() {
   ws.onopen = () => {
     if (relay !== ws) return;
     opened = true;
-    outOfBudget = false;
+    relayDown = undefined;
     relayRetries = 0;
     source = 'relay';
     tell({ type: 'level', level });
@@ -142,9 +143,10 @@ function connectRelay() {
     if (relay !== ws) return;
     relay = undefined;
     if (paused) return;
-    outOfBudget ||= event.code === OUT_OF_BUDGET;
+    if (event.code === OUT_OF_BUDGET) relayDown = 'budget';
+    else if (!opened) relayDown ??= 'unreachable';
     // one that dropped gets another go soon, one that never answered or is out of budget waits
-    const dropped = opened && !outOfBudget;
+    const dropped = opened && relayDown !== 'budget';
     const wait = dropped ? Math.min(1000 * 2 ** relayRetries++, MAX_RETRY_MS) : RELAY_RETRY_MS;
     relayRetryAt = Date.now() + wait;
     useDirect();

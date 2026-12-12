@@ -67,6 +67,14 @@ it('says so when the relay is out of budget, and goes to RIS direct', async () =
   relay().open();
   relay().onclose?.({ code: OUT_OF_BUDGET });
   expect(postMessage).toHaveBeenLastCalledWith(
-    expect.objectContaining({ type: 'status', source: 'direct', outOfBudget: true })
+    expect.objectContaining({ type: 'status', source: 'direct', relayDown: 'budget' })
+  );
+});
+
+it('says so when the relay never answers, and goes to RIS direct', async () => {
+  await start();
+  relay().onclose?.({ code: 1006 });
+  expect(postMessage).toHaveBeenLastCalledWith(
+    expect.objectContaining({ type: 'status', source: 'direct', relayDown: 'unreachable' })
   );
 });

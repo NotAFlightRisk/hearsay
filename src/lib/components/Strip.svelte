@@ -6,6 +6,7 @@
 
   let { live, onbulletins }: { live: Live; onbulletins: () => void } = $props();
   const selfHosting = 'https://github.com/NotAFlightRisk/hearsay#deployment';
+  const why = { budget: "it's used up its allowance", unreachable: "it isn't answering" };
 
   const latest = $derived.by(() => {
     const anomaly = live.anomalies.find((each) => each.severity !== 'low');
@@ -16,9 +17,9 @@
 </script>
 
 <section class="strip" aria-label="Right now">
-  {#if live.outOfBudget}
+  {#if live.relayDown}
     <p class="resting">
-      Sorry, the full feed's off for now, as it's used up its allowance. You're only hearing a few
+      Sorry, the full feed's off for now, as {why[live.relayDown]}. You're only hearing a few
       routers directly, so check back later, or
       <a href={selfHosting} rel="external">host your own</a>.
     </p>

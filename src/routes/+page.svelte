@@ -22,6 +22,7 @@
 
   let world = $state<World>();
   let live = $state<Live>();
+  let globe = $state.raw<Globe>();
   let settings = $state<Settings>();
   let open = $state(false);
   let tab = $state<Tab>('bulletins');
@@ -56,6 +57,11 @@
     saveSettings($state.snapshot(settings));
     if (live && settings.level !== level) live.setLevel(settings.level);
     level = settings.level;
+  });
+
+  // the globe and the stream can turn up in either order
+  $effect(() => {
+    if (globe) live?.attach(globe);
   });
 
   // a selected network is a link you can share
@@ -132,9 +138,9 @@
     <GlobeView
       {world}
       layers={settings.layers}
-      onready={(globe) => {
-        live?.attach(globe);
-        makeRoom(globe);
+      onready={(made) => {
+        globe = made;
+        makeRoom(made);
       }}
       onpick={select}
       onfail={() => (broken = true)}
