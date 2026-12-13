@@ -6,7 +6,14 @@
 
   let { live, onbulletins }: { live: Live; onbulletins: () => void } = $props();
   const selfHosting = 'https://github.com/NotAFlightRisk/hearsay#deployment';
-  const why = { budget: "it's used up its allowance", unreachable: "it isn't answering" };
+  const why = {
+    budget: "it's used up its allowance",
+    unreachable: "it isn't answering",
+    expired: "it stops after half an hour, in case the tab's been left open"
+  };
+  const next = $derived(
+    live.relayDown === 'expired' ? 'reload to get it back' : 'check back later'
+  );
 
   const latest = $derived.by(() => {
     const anomaly = live.anomalies.find((each) => each.severity !== 'low');
@@ -20,7 +27,7 @@
   {#if live.relayDown}
     <p class="resting">
       Sorry, the full feed's off for now, as {why[live.relayDown]}. You're only hearing a few
-      routers directly, so check back later, or
+      routers directly, so {next}, or
       <a href={selfHosting} rel="external">host your own</a>.
     </p>
   {/if}

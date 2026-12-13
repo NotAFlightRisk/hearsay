@@ -5,6 +5,7 @@ import { FRAME_MS, Hub } from '#lib/relay/hub.ts';
 import {
   levels,
   OUT_OF_BUDGET,
+  SESSION_EXPIRED,
   type FromRelay,
   type Level,
   type ToRelay
@@ -182,7 +183,7 @@ export class Relay extends DurableObject<Env> {
     this.#hub?.tick(now);
     for (const viewer of this.#viewers()) {
       const { expiresAt } = viewer.deserializeAttachment() as Viewer;
-      if (!expiresAt || expiresAt <= now) viewer.close(4001, 'Session expired');
+      if (!expiresAt || expiresAt <= now) viewer.close(SESSION_EXPIRED, 'Session expired');
     }
     if (!this.#viewers().length) return this.#stop();
     if (this.#limits.period() !== this.#period) this.#rollOver();

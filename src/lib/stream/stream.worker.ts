@@ -11,6 +11,7 @@ import { Ledger } from './ledger.ts';
 import {
   levels,
   OUT_OF_BUDGET,
+  SESSION_EXPIRED,
   type FromRelay,
   type FromWorker,
   type Level,
@@ -51,6 +52,8 @@ let place: ReturnType<typeof createPlacer> = () => undefined;
 let names: ReturnType<typeof createNames> | undefined;
 let countryIndex = new Map<string, number>();
 let relayAt = '';
+let token: string | undefined;
+let asking = false;
 let relay: WebSocket | undefined;
 let socket: WebSocket | undefined;
 let source: Source = 'relay';
@@ -121,9 +124,16 @@ async function loadTable(base: string) {
 }
 
 function connectRelay() {
-  if (relay) return;
+  if (relay || asking) return;
   if (source === 'relay') status('connecting');
-  const ws = new WebSocket(relayAt);
+  // the relay only takes each token once, so every go needs a new one
+  if (!token) {
+    asking = true;
+    post({ type: 'token' });
+    return;
+  }
+  const ws = new WebSocket(`${relayAt}?token=${encodeURIComponent(token)}`);
+  token = undefined;
   let opened = false;
   relay = ws;
   setTimeout(() => opened || ws.close(), RELAY_PATIENCE_MS);
@@ -144,11 +154,13 @@ function connectRelay() {
     relay = undefined;
     if (paused) return;
     if (event.code === OUT_OF_BUDGET) relayDown = 'budget';
+    else if (event.code === SESSION_EXPIRED) relayDown = 'expired';
     else if (!opened) relayDown ??= 'unreachable';
-    // one that dropped gets another go soon, one that never answered or is out of budget waits
-    const dropped = opened && relayDown !== 'budget';
+    // one that dropped gets another go soon, one that never answered or is out of budget waits,
+    // and one that timed out waits for someone to come back to the tab
+    const dropped = opened && !relayDown;
     const wait = dropped ? Math.min(1000 * 2 ** relayRetries++, MAX_RETRY_MS) : RELAY_RETRY_MS;
-    relayRetryAt = Date.now() + wait;
+    relayRetryAt = relayDown === 'expired' ? Infinity : Date.now() + wait;
     useDirect();
   };
 }
@@ -392,9 +404,8 @@ onmessage = async ({ data }: MessageEvent<ToWorker>) => {
   switch (data.type) {
     case 'start': {
       level = data.level;
-      relayAt = data.token
-        ? `${data.base.replace(/^http/, 'ws')}/feed?token=${encodeURIComponent(data.token)}`
-        : '';
+      relayAt = data.token ? `${data.base.replace(/^http/, 'ws')}/feed` : '';
+      token = data.token;
       countryIndex = new Map(data.world.countries.map((code, index) => [code, index]));
       place = createPlacer(data.world);
       status('loading');
@@ -414,12 +425,29 @@ onmessage = async ({ data }: MessageEvent<ToWorker>) => {
       break;
     case 'pause':
       paused = true;
+      token = undefined;
       disconnect();
       status('paused');
       break;
     case 'resume':
       paused = false;
+      if (relayDown === 'expired') {
+        relayDown = undefined;
+        relayRetryAt = 0;
+      }
       connect();
+      break;
+    case 'token':
+      asking = false;
+      if (paused) break;
+      token = data.token;
+      if (token) {
+        connectRelay();
+        break;
+      }
+      relayDown ??= 'unreachable';
+      relayRetryAt = Date.now() + RELAY_RETRY_MS;
+      useDirect();
       break;
     case 'watch':
       if (watch) send('ris_unsubscribe', watchFilter(watch));

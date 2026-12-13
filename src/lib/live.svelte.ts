@@ -13,6 +13,7 @@ import type {
   Status,
   Watch
 } from '#lib/stream/protocol.ts';
+import { feedToken } from '#lib/turnstile.ts';
 
 const STEPS = 60;
 const WINDOW = 300;
@@ -192,6 +193,11 @@ export class Live {
         break;
       case 'frame':
         this.#frame(message);
+        break;
+      case 'token':
+        void feedToken()
+          .catch(() => undefined)
+          .then((token) => this.#worker.postMessage({ type: 'token', token }));
         break;
     }
   }
