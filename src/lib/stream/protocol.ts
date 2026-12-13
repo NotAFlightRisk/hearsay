@@ -17,6 +17,7 @@ export type ToWorker =
   | { type: 'level'; level: Level }
   | { type: 'pause' }
   | { type: 'resume' }
+  | { type: 'token'; token?: string }
   | { type: 'watch'; watch: Watch | null }
   | { type: 'name'; asn: number }
   | { type: 'locate'; asns: number[] }
@@ -58,11 +59,14 @@ export type Status = 'loading' | 'connecting' | 'live' | 'paused' | 'offline';
 /** Where the stream's coming from: the relay hearing every RIS peer, or a few peers direct */
 export type Source = 'relay' | 'direct';
 
-/** Why the stream's gone direct: the relay's spent its budget, or never answered at all */
-export type RelayDown = 'budget' | 'unreachable';
+/** Why the stream's gone direct: the relay's spent its budget, never answered, or timed out */
+export type RelayDown = 'budget' | 'unreachable' | 'expired';
 
 /** The close code the relay uses once it's spent this month's budget */
 export const OUT_OF_BUDGET = 4000;
+
+/** The close code the relay uses once a viewer's had their half hour */
+export const SESSION_EXPIRED = 4001;
 
 export type ToRelay = { type: 'level'; level: Level } | { type: 'inspect'; asn: number };
 
@@ -95,4 +99,5 @@ export type FromWorker =
     }
   | { type: 'status'; status: Status; source: Source; detail?: string; relayDown?: RelayDown }
   | { type: 'name'; asn: number; name?: string }
-  | { type: 'network'; network: Network };
+  | { type: 'network'; network: Network }
+  | { type: 'token' };
