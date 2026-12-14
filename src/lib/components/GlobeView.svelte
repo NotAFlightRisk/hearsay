@@ -59,7 +59,7 @@
   onMount(() => {
     const ready = start().then(
       (made) => (globe = made),
-      () => onfail()
+      () => void onfail()
     );
     return () => void ready.then((made) => made?.dispose());
   });
